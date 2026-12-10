@@ -5,9 +5,6 @@ require_once __DIR__ . '/../src/users.php';
 require_once __DIR__ . '/../src/csrf.php';
 session_start();
 
-// TODO: on POST validate CSRF, verify credentials (password_verify),
-//       REGENERATE the session id, store the user id in the session,
-//       then redirect to dashboard.php. On GET render the form (CSRF field).
 $error = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -21,10 +18,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     $user = user_find($username);
     if ($user !== null && password_verify($password, $user['password_hash'])) {
-        session_regenerate_id(true);               
+        session_regenerate_id(true);
         $_SESSION['user_id'] = (int) $user['id'];
         $_SESSION['username'] = $user['username'];
-        unset($_SESSION['csrf_token']);            
+        unset($_SESSION['csrf_token']);
         header('Location: dashboard.php', true, 302);
         exit;
     }
@@ -36,7 +33,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <html lang="en"><head><meta charset="utf-8"><title>Login</title></head>
 <body>
   <h1>Login</h1>
+  <?php if ($error !== ''): ?>
+    <p style="color:red"><?= htmlspecialchars($error, ENT_QUOTES, 'UTF-8') ?></p>
+  <?php endif; ?>
   <form method="post" action="login.php">
+    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(csrf_token(), ENT_QUOTES, 'UTF-8') ?>">
     <label>Username <input name="username" required></label><br>
     <label>Password <input type="password" name="password" required></label><br>
     <button type="submit">Login</button>
