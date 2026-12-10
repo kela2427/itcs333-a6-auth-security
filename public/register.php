@@ -7,6 +7,29 @@ session_start();
 
 // TODO: on POST validate CSRF + fields, create the user with a HASHED password,
 //       then redirect to login.php. On GET render the form (include a CSRF token field).
+$error = '';
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    if (!csrf_validate($_POST['csrf_token'] ?? null)) {
+        http_response_code(403);
+        exit('Invalid CSRF token.');
+    }
+
+    $username = trim((string) ($_POST['username'] ?? ''));
+    $password = (string) ($_POST['password'] ?? '');
+
+    if ($username === '' || strlen($username) > 50) {
+        $error = 'Username is required (max 50 characters).';
+    } elseif (strlen($password) < 8) {
+        $error = 'Password must be at least 8 characters.';
+    } elseif (!user_create($username, $password)) {   
+        $error = 'That username is already taken.';
+    } else {
+        header('Location: login.php', true, 302);
+        exit;
+    }
+    http_response_code(400);
+}
 ?>
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Register</title></head>
